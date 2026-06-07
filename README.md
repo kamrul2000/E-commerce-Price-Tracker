@@ -174,21 +174,9 @@ Adjust the cadence via `SCRAPE_INTERVAL_HOURS` in [`config.py`](config.py).
 
 ## 📸 Screenshots
 
-_Add screenshots to `screenshots/` and reference them here:_
-
 ```markdown
-![Scrape run](screenshots/run.png)
-![SQL Server data](screenshots/ssms.png)
-![Price-change report](screenshots/report.png)
+<img width="1358" height="572" alt="image" src="https://github.com/user-attachments/assets/51914de8-b1a9-4cff-9e9a-5f054648d4cb" />
+<img width="1338" height="674" alt="image" src="https://github.com/user-attachments/assets/d838120d-5853-4c08-b782-5fdaf2fc4aff" />
+
 ```
 
-## ⚠️ Notes & Limitations
-
-- Chaldal's search page is server-rendered and returns roughly the **first ~49
-  results** per keyword. Deeper paging needs Chaldal's gated internal API, so
-  this tracker follows the **top results** for each keyword — plenty for price
-  monitoring. Track more by adding more **specific** keywords.
-- Prices are in **BDT (৳)**. Output is UTF-8; the console is reconfigured so the
-  ৳ symbol prints correctly on Windows.
-- For **education / personal use**. Scrape responsibly and respect Chaldal's
-  Terms of Service — keep the interval modest (the default is 3 hours).
