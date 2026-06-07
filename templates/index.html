@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chaldal Price Tracker — Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --line: #334155;
+        --txt: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #22c55e;
+        --up: #ef4444;
+        --down: #22c55e;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--txt);
+      }
+      header {
+        padding: 20px 28px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .wrap {
+        padding: 24px 28px;
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 24px;
+      }
+      .stat {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 16px;
+      }
+      .stat .n {
+        font-size: 26px;
+        font-weight: 700;
+      }
+      .stat .l {
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px;
+      }
+      .card h2 {
+        font-size: 15px;
+        margin: 0 0 14px;
+      }
+      label {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      select {
+        background: var(--bg);
+        color: var(--txt);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 7px 10px;
+        font-size: 14px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        position: sticky;
+        top: 0;
+        background: var(--card);
+      }
+      tr.clickable {
+        cursor: pointer;
+      }
+      tr.clickable:hover {
+        background: #243149;
+      }
+      .price {
+        font-weight: 700;
+      }
+      .old {
+        color: var(--muted);
+        text-decoration: line-through;
+        font-size: 12px;
+      }
+      .thumb {
+        width: 34px;
+        height: 34px;
+        object-fit: contain;
+        border-radius: 6px;
+        background: #fff;
+      }
+      .pill {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #243149;
+        color: var(--muted);
+      }
+      .delta-up {
+        color: var(--up);
+        font-weight: 700;
+      }
+      .delta-down {
+        color: var(--down);
+        font-weight: 700;
+      }
+      .tablebox {
+        max-height: 520px;
+        overflow: auto;
+      }
+      a {
+        color: #60a5fa;
+        text-decoration: none;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      @media (max-width: 900px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .stats {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>🛒 Chaldal Price Tracker</h1>
+      <span class="sub">
+        {% if summary.last_scraped %}Last scrape: {{
+        summary.last_scraped.strftime("%Y-%m-%d %H:%M") }} UTC {% else %}No data
+        yet — run a scrape first.{% endif %}
+      </span>
+    </header>
+
+    <div class="wrap">
+      <div class="stats">
+        <div class="stat">
+          <div class="n">{{ summary.products }}</div>
+          <div class="l">Products</div>
+        </div>
+        <div class="stat">
+          <div class="n">{{ summary.snapshots }}</div>
+          <div class="l">Price snapshots</div>
+        </div>
+        <div class="stat">
+          <div class="n">{{ summary.changes }}</div>
+          <div class="l">Price changes</div>
+        </div>
+        <div class="stat">
+          <div class="n">{{ keywords|length }}</div>
+          <div class="l">Keywords tracked</div>
+        </div>
+      </div>
+
+      <form method="get" style="margin-bottom: 18px">
+        <label>Filter by keyword:&nbsp;</label>
+        <select name="keyword" onchange="this.form.submit()">
+          <option value="">All keywords</option>
+          {% for k in keywords %}
+          <option value="{{ k }}" {% if k == selected %}selected{% endif %}>
+            {{ k }}
+          </option>
+          {% endfor %}
+        </select>
+      </form>
+
+      <div class="grid">
+        <!-- Latest prices -->
+        <div class="card">
+          <h2>
+            Latest prices <span class="muted">({{ products|length }})</span> —
+            click a row to chart its history
+          </h2>
+          <div class="tablebox">
+            <table>
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>Product</th>
+                  <th>Unit</th>
+                  <th>Price</th>
+                  <th>Delivery</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for p in products %}
+                <tr
+                  class="clickable"
+                  onclick="loadHistory({{ p.ProductId }}, this)"
+                  data-name="{{ p.Name }}"
+                >
+                  <td>
+                    {% if p.ImageUrl %}<img
+                      class="thumb"
+                      src="{{ p.ImageUrl }}"
+                      loading="lazy"
+                      alt=""
+                    />{% endif %}
+                  </td>
+                  <td>
+                    {% if p.ProductUrl %}<a
+                      href="{{ p.ProductUrl }}"
+                      target="_blank"
+                      onclick="event.stopPropagation()"
+                      >{{ p.Name }}</a
+                    >
+                    {% else %}{{ p.Name }}{% endif %}
+                    <div class="pill">{{ p.Keyword }}</div>
+                  </td>
+                  <td class="muted">{{ p.Unit or "" }}</td>
+                  <td>
+                    <span class="price"
+                      >৳{{ "%.0f"|format(p.Price) if p.Price is not none else
+                      "—" }}</span
+                    >
+                    {% if p.OldPrice %}<br /><span class="old"
+                      >৳{{ "%.0f"|format(p.OldPrice) }}</span
+                    >{% endif %}
+                  </td>
+                  <td class="muted">{{ p.DeliveryTime or "" }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="5" class="muted">
+                    No products. Run <code>python main.py -k milk</code>.
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Chart and  recent changes -->
+        <div>
+          <div class="card" style="margin-bottom: 20px">
+            <h2 id="chartTitle">Price history</h2>
+            <canvas id="historyChart" height="200"></canvas>
+            <p class="muted" id="chartHint" style="font-size: 13px">
+              Select a product on the left.
+            </p>
+          </div>
+
+          <div class="card">
+            <h2>Recent price changes</h2>
+            <div class="tablebox" style="max-height: 300px">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>From → To</th>
+                    <th>Δ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for c in changes %}
+                  <tr>
+                    <td>
+                      {{ c.Name }}
+                      <div class="muted">
+                        {{ c.ChangedAt.strftime("%m-%d %H:%M") }}
+                      </div>
+                    </td>
+                    <td class="muted">
+                      ৳{{ "%.0f"|format(c.PrevPrice) }} →
+                      <b>৳{{ "%.0f"|format(c.NewPrice) }}</b>
+                    </td>
+                    <td
+                      class="{{ 'delta-up' if c.PriceDelta > 0 else 'delta-down' }}"
+                    >
+                      {{ "+" if c.PriceDelta > 0 else "" }}{{
+                      "%.0f"|format(c.PriceDelta) }}
+                    </td>
+                  </tr>
+                  {% else %}
+                  <tr>
+                    <td colspan="3" class="muted">
+                      No changes yet — needs ≥ 2 scrapes.
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let chart;
+      async function loadHistory(productId, row) {
+        const name = row.getAttribute("data-name");
+        document.getElementById("chartTitle").textContent =
+          "Price history — " + name;
+        const res = await fetch("/api/history?product_id=" + productId);
+        const data = await res.json();
+        const hint = document.getElementById("chartHint");
+
+        if (!data.labels.length) {
+          hint.textContent = "No history for this product.";
+          return;
+        }
+        hint.textContent =
+          data.labels.length === 1
+            ? "Only one snapshot so far — scrape again later to see a trend."
+            : data.labels.length + " snapshots.";
+
+        const cfg = {
+          type: "line",
+          data: {
+            labels: data.labels,
+            datasets: [
+              {
+                label: "৳ price",
+                data: data.prices,
+                borderColor: "#22c55e",
+                backgroundColor: "rgba(34,197,94,.15)",
+                tension: 0.25,
+                fill: true,
+                pointRadius: 4,
+                spanGaps: true,
+              },
+            ],
+          },
+          options: {
+            plugins: { legend: { labels: { color: "#e2e8f0" } } },
+            scales: {
+              x: { ticks: { color: "#94a3b8" }, grid: { color: "#334155" } },
+              y: { ticks: { color: "#94a3b8" }, grid: { color: "#334155" } },
+            },
+          },
+        };
+        if (chart) {
+          chart.data = cfg.data;
+          chart.update();
+        } else {
+          chart = new Chart(document.getElementById("historyChart"), cfg);
+        }
+      }
+    </script>
+  </body>
+</html>

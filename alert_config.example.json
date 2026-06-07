@@ -1,0 +1,10 @@
+{
+  "enabled": true,
+  "smtp_host": "smtp.gmail.com",
+  "smtp_port": 587,
+  "username": "your_email@gmail.com",
+  "password": "your_16_char_app_password",
+  "from_addr": "your_email@gmail.com",
+  "to_addrs": ["your_email@gmail.com"],
+  "min_drop_pct": 0
+}

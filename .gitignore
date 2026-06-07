@@ -1,0 +1,29 @@
+# Data & reports (generated) — keep the folders, ignore their contents
+data/*
+reports/*
+!data/.gitkeep
+!reports/.gitkeep
+*.csv
+*.log
+
+# Secrets — email alert config holds an SMTP password
+alert_config.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Keep folder placeholders
+!data/.gitkeep
+!reports/.gitkeep
+!screenshots/.gitkeep
