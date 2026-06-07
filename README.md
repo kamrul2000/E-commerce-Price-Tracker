@@ -174,9 +174,9 @@ Adjust the cadence via `SCRAPE_INTERVAL_HOURS` in [`config.py`](config.py).
 
 ## 📸 Screenshots
 
-```markdown
+
 <img width="1358" height="572" alt="image" src="https://github.com/user-attachments/assets/51914de8-b1a9-4cff-9e9a-5f054648d4cb" />
 <img width="1338" height="674" alt="image" src="https://github.com/user-attachments/assets/d838120d-5853-4c08-b782-5fdaf2fc4aff" />
 
-```
+
 
